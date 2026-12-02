@@ -17,6 +17,13 @@ Que lo que ve el cliente sea coherente, cuidado y accesible, sin gastar de más.
   No sigas con la interfaz hasta tener la respuesta. Si el usuario dice que siga sin diseño, imita las pantallas que ya existen y recuérdalo al terminar.
 - Reutiliza los componentes y tokens del producto. Un color, una fuente o un tamaño que no esté en el `DESIGN.md` no se inventa: se propone añadirlo allí.
 
+## 1a. Cuándo usar la skill `frontend-design` (si está instalada)
+
+El plugin `frontend-design@claude-plugins-official` (de Anthropic) da dirección visual para que la interfaz no salga con el aspecto genérico «hecho por IA».
+- **Úsala** cuando el producto **aún no tiene identidad**: al proponer el diseño en la opción 2 de arriba («Lo diseño yo») antes de escribir el `DESIGN.md`, o en una pantalla nueva entera que el `DESIGN.md` no cubre (una landing, un onboarding).
+- **El `DESIGN.md` manda.** Si el producto ya tiene `DESIGN.md`, sus colores, fuentes, espaciados y componentes ganan siempre a lo que proponga `frontend-design`. Lo que ella sugiera fuera de eso se propone como cambio al `DESIGN.md`, nunca se aplica directo en la pantalla.
+- En cambios pequeños sobre pantallas que ya existen, no hace falta.
+
 ## 1b. Constrúyela con lo que ya trae el navegador (solo web)
 
 En la parte web de un producto (no en backend, bots ni infraestructura), antes de construir una pieza

@@ -18,12 +18,29 @@ else { Write-Host 'No hay winget: instala RTK a mano (https://github.com/rtk-ai/
 $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
 if (Has 'rtk') { rtk init -g --auto-patch }
 
+# Herramientas de terceros: siempre la versión más nueva con al menos 7 días publicada (regla 07-terceros).
+$before = (Get-Date).AddDays(-7).ToString('yyyy-MM-dd')
+
 Step 'graphify (grafo de conocimiento del código)'
-if (Has 'graphify') { Write-Host 'Ya instalado.' }
-elseif (Has 'uv') { uv tool install graphifyy; graphify install }
-else { Write-Host "Falta 'uv' (https://docs.astral.sh/uv/). Luego: uv tool install graphifyy; graphify install" -ForegroundColor Yellow }
+if (Has 'uv') { uv tool install graphifyy --exclude-newer $before --force; graphify install --platform claude }
+else { Write-Host "Falta 'uv' (https://docs.astral.sh/uv/). Luego vuelve a ejecutar este script." -ForegroundColor Yellow }
+
+Step 'Playwright CLI (capturas y pruebas del navegador cuando Claude trabaja sin ti)'
+npm install -g @playwright/cli@latest --before=$before
+if (Has 'playwright-cli') { playwright-cli install --skills --global }
+
+Step 'Skill web-design-guidelines (Vercel, revisión del código de las pantallas)'
+# Fijada a un commit revisado: el repo no publica versiones ni licencia, así que no se copia aquí.
+$wdgSha = '53b6e3ddf96b3fa83af97b1783ed805b582ad3a7'
+$wdg = Join-Path $HOME '.claude\skills\web-design-guidelines'
+New-Item -ItemType Directory -Force (Join-Path $wdg 'references') | Out-Null
+foreach ($f in 'SKILL.md', 'references/command.md') {
+  Invoke-WebRequest -UseBasicParsing "https://raw.githubusercontent.com/vercel-labs/agent-skills/$wdgSha/skills/web-design-guidelines/$f" -OutFile (Join-Path $wdg $f)
+}
 
 Step 'Plugins de Claude Code'
+claude plugin marketplace add anthropics/claude-plugins-official
+claude plugin install frontend-design@claude-plugins-official
 claude plugin marketplace add obra/superpowers-marketplace
 claude plugin install superpowers@superpowers-marketplace
 claude plugin marketplace add upstash/context7

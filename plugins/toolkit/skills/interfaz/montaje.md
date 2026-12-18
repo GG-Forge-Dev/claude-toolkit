@@ -59,6 +59,53 @@ Las reglas de capas de los ADR se comprueban en el CI, no se dejan escritas sola
 
 - **TypeScript**: `dependency-cruiser` con reglas `forbidden` (ejemplo en el repo de Partii, `.dependency-cruiser.cjs`).
 
+## 4b. Prohibir lo que la IA usa mal (Biome)
+
+Lo que exige criterio fino para usarse bien, la IA lo usa mal, y luego copia ese mal uso por todo el repo. En vez de explicarlo en reglas escritas, se prohíbe en el linter y se deja **un solo sitio** donde está permitido, con un mensaje que diga qué usar en su lugar. Idea de la charla de Lauren Tan (SpaceX, «All Code Is Slop (Except Mine)»): prohibieron `useEffect` y los timers en el código de producto y el problema desapareció.
+
+```jsonc
+// biome.json
+"linter": {
+  "rules": {
+    "style": {
+      "noRestrictedImports": {
+        "level": "error",
+        "options": {
+          "paths": {
+            "react": {
+              "importNames": ["useEffect", "useLayoutEffect"],
+              "message": "Nada de useEffect en pantallas: usa el hook de datos (useQuery/useMutation) o un hook de src/lib/hooks, que es el único sitio donde se permite."
+            }
+          }
+        }
+      },
+      "noRestrictedGlobals": {
+        "level": "error",
+        "options": {
+          "deniedGlobals": {
+            "setTimeout": "Un timer en una pantalla suele tapar un problema de flujo: arregla la causa o usa un hook de src/lib/hooks (p. ej. useDebouncedValue).",
+            "setInterval": "Usa el refetchInterval del hook de datos o un hook de src/lib/hooks.",
+            "requestAnimationFrame": "Usa CSS o un hook de src/lib/hooks."
+          }
+        }
+      }
+    }
+  }
+},
+"overrides": [
+  {
+    "includes": ["**/src/lib/hooks/**", "**/*.test.ts", "**/*.test.tsx"],
+    "linter": { "rules": { "style": { "noRestrictedImports": "off", "noRestrictedGlobals": "off" } } }
+  }
+]
+```
+
+Probado con Biome 2.5 y 2.6: bloquea `useEffect` y `setTimeout` fuera de `src/lib/hooks`. El mensaje propio sale en `noRestrictedImports`; en `noRestrictedGlobals` Biome todavía muestra uno genérico, así que qué usar en su lugar es lo que dice esta sección.
+
+- **En un producto nuevo**, desde el primer commit.
+- **En uno ya en marcha**, solo con el OK del usuario y en este orden: la regla primero (que no entren usos nuevos; los viejos se marcan con la lista de archivos permitidos en `overrides`), y después un PR por pantalla que limpie los viejos y los saque de esa lista. Nunca se apaga la regla para que pase un cambio.
+- **Cada vez que el usuario corrige el mismo error dos veces**, se añade aquí la prohibición correspondiente (skill `verificar`, «Cada corrección, una comprobación»).
+
 ## 5. Analíticas: Cloudflare Web Analytics o Umami (uso real, sin cookies)
 
 **Cuál usar** (uno solo por sitio, nunca los dos: duplican visitas y el CSP):

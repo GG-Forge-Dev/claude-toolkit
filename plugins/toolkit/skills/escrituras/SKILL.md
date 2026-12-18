@@ -56,7 +56,7 @@ Ayuda, no garantiza:
 
 ## 3b. Validar cada campo
 
-Además de validar, lo que el usuario escribe se muestra y se escapa como dice la regla `06-seguridad` (datos por `textContent`, nada de `as Tipo` sobre valores del DOM, expresiones regulares sin ReDoS).
+Además de validar, lo que el usuario escribe se muestra y se escapa como dice la skill `seguridad` (datos por `textContent`, nada de `as Tipo` sobre valores del DOM, expresiones regulares sin ReDoS).
 
 Caso real (skalpos, 2026-11-12): una auditoría encontró compras de inventario sin tope (una cantidad absurda desbordaba el stock), el NIT de Ajustes sin la regla del país, nombres con saltos de línea que rompían el tiquete y el XML de la DIAN, reservas para el año 2999 y unos 30 campos de la web sin largo máximo. Para cada campo de entrada, en el servidor (esquema del API y/o dominio) y con su CHECK en la base cuando aplique:
 
@@ -79,6 +79,11 @@ Caso real (skalpos, 2026-11-12): una auditoría encontró compras de inventario 
   - todo número del cuerpo de una petición tiene `maximum` y toda lista tiene `maxItems` (los enums no cuentan).
 - Las fechas que llegan por la URL (reportes, listados) también llevan un rango de años, en un solo helper de lectura.
 - Los mensajes de las reglas del esquema (p. ej. `patternDescription`) se traducen en la web al idioma de la app, con el nombre del campo, igual que los demás errores de validación.
+
+## 3c. Bloqueos por intentos y consultas que crecen
+
+- **Bloqueos por intentos fallidos (PIN, clave, códigos):** el contador vuelve a cero al bloquear, la espera es corta (un minuto basta si el intento exige un dispositivo vinculado), la respuesta dice cuánto falta (`Retry-After`) y el mensaje explica qué pasó («Ese PIN no es…»). Caso real (skalpos, 2026-11-12): el contador seguía en 5 tras el bloqueo y un solo error volvía a bloquear 5 minutos.
+- **Consultas que crecen:** toda consulta nueva que filtre u ordene por una columna no única lleva su índice (o un `EXPLAIN` en el PR que muestre que no hace falta), todo listado lleva tope (`LIMIT` o paginación) y los informes se prueban con el volumen de un año de datos, no solo con la semilla.
 
 ## 4. Tests de cada escritura y borrado
 

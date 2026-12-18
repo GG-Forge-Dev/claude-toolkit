@@ -31,6 +31,7 @@ Formato adaptado de `grill-me` de [mattpocock/skills](https://github.com/mattpoc
 ## Reglas
 
 - **No inventes requisitos.** Lo que no se pidió va en "Fuera de alcance".
+- **Si una spec y el código ya no coinciden, manda lo aprendido:** actualiza la spec en vez de forzar el código.
 - **Lo más simple que cumpla los criterios.** Patrones o refactors solo como sugerencia, y solo si hay una señal concreta en el código (algo que ya se repite).
 - Los criterios son la base de los tests: cada uno debe poder comprobarse.
 

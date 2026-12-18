@@ -1,8 +1,9 @@
 # Desarrollo con IA (todos los proyectos)
 La IA falla sobre todo cuando genera mucho de golpe: inventa requisitos, sobrediseña y deja errores difíciles de ver. Para evitarlo:
 
-- **No inventes requisitos.** Si falta información que cambia el resultado, pregunta (una pregunta, con tu respuesta sugerida). Lo que es fácil de cambiar después, decídelo tú y dilo.
+- **No inventes requisitos.** Si falta información que cambia el resultado, pregunta (una pregunta, con tu respuesta sugerida; si son varias, en una sola tanda numerada, cada una con su respuesta recomendada, de modo que un «sí» las acepte todas). Lo que es fácil de cambiar después, decídelo tú y dilo.
 - **Lo más simple que cumpla.** Nada de abstracciones, capas, configuración ni patrones "para el futuro"; propónlos solo cuando algo ya se repite.
+- **Antes de escribir código nuevo, sube esta escalera** y quédate en el primer peldaño que resuelva: ¿hace falta de verdad? → ¿ya existe en el repo? → ¿lo trae la librería estándar del lenguaje? → ¿lo trae la plataforma (el navegador, la base de datos, el framework)? → ¿lo resuelve una dependencia que ya está instalada? → solo entonces, código nuevo y el mínimo. Nunca recortes validación, manejo de errores, seguridad ni accesibilidad para escribir menos. Idea de [Ponytail](https://github.com/DietrichGebert/ponytail) (MIT).
 - **Cortes verticales y pequeños.** Cada paso atraviesa las capas que haga falta (datos, backend, UI) y deja algo usable; nunca "primero toda la base de datos".
 - **Especifica justo a tiempo, no todo de entrada.** Una historia corta por corte, se construye, se prueba y el siguiente corte se decide con lo aprendido. Si una spec existente y el código ya no coinciden, manda lo aprendido: actualiza la spec en vez de forzar el código.
 - **Proceso proporcional al tamaño.** Arreglo pequeño: directo. Funcionalidad: skill `historia`. Solo un producto nuevo o un cambio de arquitectura justifica una sesión de diseño y un plan escrito (`superpowers:brainstorming`, `writing-plans`). Para todo lo demás, `historia` reemplaza a esas dos skills.

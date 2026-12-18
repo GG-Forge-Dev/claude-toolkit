@@ -13,13 +13,18 @@ const rules = readdirSync(rulesDir)
   .sort()
   .map((f) => readFileSync(join(rulesDir, f), "utf8").trim());
 
-process.stdout.write(
-  JSON.stringify({
-    hookSpecificOutput: {
-      hookEventName: "SessionStart",
-      additionalContext:
-        "Instrucciones globales del usuario (plugin stive-toolkit). Síguelas como si estuvieran en su CLAUDE.md:\n\n" +
-        rules.join("\n\n"),
-    },
-  }),
-);
+const context =
+  "Instrucciones globales del usuario (plugin stive-toolkit). Síguelas como si estuvieran en su CLAUDE.md:\n\n" +
+  rules.join("\n\n");
+
+// Claude Code corta a 10 000 caracteres el additionalContext de un hook: lo que pasa de ahí va a
+// un archivo y el modelo solo ve los primeros 2 000. Las reglas tienen que caber enteras; el
+// detalle va en skills, que se cargan solo cuando hacen falta.
+const LIMIT = 9500;
+const output = { hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: context } };
+if (context.length > LIMIT) {
+  output.systemMessage =
+    `stive-toolkit: las reglas ocupan ${context.length} caracteres y pasan del límite (${LIMIT}). ` +
+    "Claude no las verá enteras: acórtalas y mueve el detalle a una skill.";
+}
+process.stdout.write(JSON.stringify(output));

@@ -46,8 +46,10 @@ Captura **solo la pantalla que cambiaste**, en móvil (390×844) y escritorio (1
 
 Con qué navegador:
 - **Con el usuario delante**: Claude in Chrome o el navegador integrado de la app.
-- **Sin el usuario** (de noche, sesiones o agentes desatendidos, CI): **Playwright CLI** (`playwright-cli`, su skill viene instalada), sin cabeza y con una sesión propia por tarea (`-s=<nombre>`), nunca con el Chrome real del usuario ni con sus sesiones iniciadas. Ejemplo: `playwright-cli -s=pantalla open http://localhost:5173/ruta`, `playwright-cli -s=pantalla resize 390 844`, `playwright-cli -s=pantalla screenshot` y al final `playwright-cli -s=pantalla close`. Guarda lo suyo en `.playwright-cli/`, que ya trae su propio `.gitignore`.
+- **Sin el usuario** (de noche, sesiones o agentes desatendidos, CI): **Playwright CLI** (`playwright-cli`, su skill viene instalada), sin cabeza y con una sesión propia por tarea (`-s=<nombre>`), nunca con el Chrome real del usuario ni con sus sesiones iniciadas. Ejemplo: `playwright-cli -s=pantalla open http://localhost:5173/ruta`, `playwright-cli -s=pantalla resize 390 844`, `playwright-cli -s=pantalla screenshot` y al final `playwright-cli -s=pantalla close`. Para un flujo de varios pasos (registrarse, pagar), grábalo: `video-start evidencia.webm` … `video-stop`, con `video-show-actions` para que se vea cada clic. Guarda lo suyo en `.playwright-cli/`, que ya trae su propio `.gitignore`.
 - Los E2E del producto siguen con `@playwright/test` (ver `montaje.md`).
+
+**Mapa de funciones (`docs/mapa.md`).** Una lista corta de cada pantalla o función tal como la ve el cliente: su nombre, su ruta, cómo se llega (login, rol, datos que necesita) y sus estados. Sirve de vocabulario común («el panel de caja» es siempre la misma pantalla) y te evita explorar la app cada vez. Si existe, léelo antes de capturar; si no existe y vas a verificar pantallas, créalo la primera vez y mantenlo al día cuando una pantalla cambie de ruta o de nombre. Idea de la charla de Lauren Tan (SpaceX).
 
 Revisa solo los estados que aplican a esa pantalla:
 

@@ -15,8 +15,18 @@ Antes de construir algo nuevo, deja claro **qué** se va a construir. Adaptado d
 4. **Si necesita más de 3 criterios, es demasiado grande.** Pártela en historias más pequeñas, cada una usable por sí sola (cortes verticales, nunca por capas), y empieza por la más pequeña que funcione de punta a punta.
 5. **Mini plan.** Máximo 5 puntos, sin código: cómo atraviesa las capas con lo mínimo que cumple los criterios.
 6. **Sigue.**
-   - Si falta información que cambia el resultado o hay una decisión cara sin tomar → pregunta y espera.
+   - Si falta información que cambia el resultado o hay una decisión cara sin tomar → pregunta y espera, en **una sola tanda** (ver «Cómo preguntar»).
    - Si no → muestra el bloque en tu respuesta y continúa con la implementación sin esperar. Si el código toca algo delicado (ver la skill `pareja`), sigue con ella.
+
+## Cómo preguntar
+
+Formato adaptado de `grill-me` de [mattpocock/skills](https://github.com/mattpocock/skills) (MIT, Matt Pocock), recortado a una sola ronda: el usuario no lee el código, así que cada pregunta tiene que poder contestarse sin saber programar.
+
+- **Antes de preguntar, busca.** Lo que se puede averiguar leyendo el repo, la spec o la documentación (con un subagente si es mucho) no se pregunta.
+- **Todas las preguntas juntas, numeradas**, en lenguaje de producto (qué verá o hará el cliente), nunca de implementación.
+- **Cada una con tu respuesta recomendada** y el porqué en media línea: «1. ¿Los meseros pueden anular un pedido ya enviado a cocina? Recomiendo: no, solo el administrador, porque así queda registro de quién anula».
+- **Un «sí» acepta todas las recomendadas**; el usuario solo escribe las que cambia («sí, pero la 2 al revés»).
+- Pregunta solo lo que cambia el resultado y es caro de cambiar después. Lo demás lo decides tú y lo dices en el bloque.
 
 ## Reglas
 

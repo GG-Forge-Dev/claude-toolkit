@@ -17,6 +17,13 @@ Que lo que ve el cliente sea coherente, cuidado y accesible, sin gastar de más.
   No sigas con la interfaz hasta tener la respuesta. Si el usuario dice que siga sin diseño, imita las pantallas que ya existen y recuérdalo al terminar.
 - Reutiliza los componentes y tokens del producto. Un color, una fuente o un tamaño que no esté en el `DESIGN.md` no se inventa: se propone añadirlo allí.
 
+## 1a. Cuándo usar la skill `frontend-design` (si está instalada)
+
+El plugin `frontend-design@claude-plugins-official` (de Anthropic) da dirección visual para que la interfaz no salga con el aspecto genérico «hecho por IA».
+- **Úsala** cuando el producto **aún no tiene identidad**: al proponer el diseño en la opción 2 de arriba («Lo diseño yo») antes de escribir el `DESIGN.md`, o en una pantalla nueva entera que el `DESIGN.md` no cubre (una landing, un onboarding).
+- **El `DESIGN.md` manda.** Si el producto ya tiene `DESIGN.md`, sus colores, fuentes, espaciados y componentes ganan siempre a lo que proponga `frontend-design`. Lo que ella sugiera fuera de eso se propone como cambio al `DESIGN.md`, nunca se aplica directo en la pantalla.
+- En cambios pequeños sobre pantallas que ya existen, no hace falta.
+
 ## 1b. Constrúyela con lo que ya trae el navegador (solo web)
 
 En la parte web de un producto (no en backend, bots ni infraestructura), antes de construir una pieza
@@ -35,7 +42,12 @@ librerías de más. Viene en el plugin `modern-web-guidance@googlechrome`, que s
 
 ## 2. Mírala antes de darla por hecha
 
-Captura **solo la pantalla que cambiaste**, en móvil (390×844) y escritorio (1280×800), con el navegador integrado o Playwright, y mírala de verdad: ¿se parece al `DESIGN.md`? ¿algo cortado, desalineado o ilegible? Si es una captura de verificación, usa escala reducida.
+Captura **solo la pantalla que cambiaste**, en móvil (390×844) y escritorio (1280×800), y mírala de verdad: ¿se parece al `DESIGN.md`? ¿algo cortado, desalineado o ilegible? Si es una captura de verificación, usa escala reducida.
+
+Con qué navegador:
+- **Con el usuario delante**: Claude in Chrome o el navegador integrado de la app.
+- **Sin el usuario** (de noche, sesiones o agentes desatendidos, CI): **Playwright CLI** (`playwright-cli`, su skill viene instalada), sin cabeza y con una sesión propia por tarea (`-s=<nombre>`), nunca con el Chrome real del usuario ni con sus sesiones iniciadas. Ejemplo: `playwright-cli -s=pantalla open http://localhost:5173/ruta`, `playwright-cli -s=pantalla resize 390 844`, `playwright-cli -s=pantalla screenshot` y al final `playwright-cli -s=pantalla close`. Guarda lo suyo en `.playwright-cli/`, que ya trae su propio `.gitignore`.
+- Los E2E del producto siguen con `@playwright/test` (ver `montaje.md`).
 
 Revisa solo los estados que aplican a esa pantalla:
 
@@ -55,6 +67,14 @@ Revisa solo los estados que aplican a esa pantalla:
 - Si los E2E del producto ya pasan axe, basta con que sigan en verde.
 - Si no: contraste suficiente (4.5:1 en texto normal), cada botón e input con nombre o etiqueta, imágenes con `alt`, objetivos táctiles de al menos 44 px y nada que dependa solo del color.
 - Para una pantalla nueva entera o un flujo de compra/registro, pasa además la skill `design:accessibility-review` si está instalada. Para cambios pequeños no hace falta.
+
+## 3a. Revisión del código de la pantalla (`web-design-guidelines`)
+
+En la parte web, antes de darla por terminada, pasa la skill `web-design-guidelines` (de Vercel; la instala `setup/install.*`) **sobre los archivos de la pantalla que cambiaste**, no sobre todo el repo. Revisa el código contra más de 100 reglas (foco, formularios, animaciones, hidratación, URL, rendimiento) y devuelve hallazgos `archivo:línea`: corrígelos tú, sin preguntar.
+- **El `DESIGN.md` manda**: si una regla choca con él, gana el `DESIGN.md` y lo dices en la línea de cierre.
+- **Ignora la regla de «Title Case»** en títulos y botones: es una costumbre del inglés. En español va solo la primera letra en mayúscula.
+- Las comillas tipográficas en español son « » (o “ ” dentro de ellas).
+- Si la skill no está instalada, sigue sin ella y avisa en una línea.
 
 ## 4. Al terminar
 

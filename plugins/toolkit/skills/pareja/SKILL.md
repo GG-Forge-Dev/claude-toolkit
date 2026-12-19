@@ -65,6 +65,7 @@ Reglas que suelen valer la pena:
 - **Idempotencia**: `normalizar(normalizar(x)) == normalizar(x)`.
 - **Invariante**: lo que nunca pasa, salga lo que salga (ningún secreto visible, ningún saldo negativo, ninguna fecha fuera de rango, nunca un 500).
 - **Equivalencia**: dos entradas que el negocio considera la misma dan el mismo resultado (el mismo error con otros números cae en el mismo grupo; «  Cervezas » y «cervezas» chocan).
+- **Orden de los eventos**: en sincronización, colas offline, reintentos o dos peticiones que se cruzan, el fallo depende de qué termina antes. Escribe el sistema como un modelo simple con sus comandos y deja que la librería pruebe los órdenes: fast-check con `fc.scheduler()` (decide qué promesa se resuelve primero) o `fc.commands` con `scheduledModelRun`; Hypothesis con `RuleBasedStateMachine`; `proptest-state-machine` en Rust; las máquinas de estado de `rapid` (`t.Repeat`) en Go. El invariante sale del requisito: ninguna reserva de más, nada duplicado, gana el último cambio. Es la idea de TLA-ts (aidenybai/tla-ts), recorrer los órdenes posibles, pero dentro de los tests de siempre.
 
 El generador produce los datos; la regla sigue saliendo del requisito, nunca de repetir la lógica del código. Si encuentra un fallo, ese caso concreto se añade también como test de ejemplo, para que quede a la vista.
 

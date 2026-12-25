@@ -1,6 +1,6 @@
 ---
 name: rendimiento
-description: Use al montar un producto nuevo, cuando algo va lento (una pantalla, una consulta, el arranque), o antes de una optimización de rendimiento. Lo barato que todo producto trae desde el primer día, cómo medir antes de tocar nada (p95, EXPLAIN, Lighthouse, web-vitals) y qué no vale la pena hacer sin un número que lo pida.
+description: Use al montar un producto nuevo, cuando algo va lento (una pantalla, una consulta, el arranque), cuando las pruebas de navegador, Blender o el vídeo ocupan todo el PC, o antes de una optimización de rendimiento. Lo barato que todo producto trae desde el primer día, cómo medir antes de tocar nada (p95, EXPLAIN, Lighthouse, web-vitals) y qué no vale la pena hacer sin un número que lo pida.
 ---
 
 # Rendimiento
@@ -35,7 +35,18 @@ Sin un número de antes y después, la optimización no se hace. Qué medir seg�
 - En los E2E de los flujos críticos (entrar, la acción principal, pagar), un proyecto móvil (`devices['Pixel 7']`) además del de escritorio.
 - Una prueba con red lenta (latencia alta con `Network.emulateNetworkConditions` de CDP) en el arranque y en la acción principal. Si el producto funciona sin conexión, también sin red.
 
-## 4. Lo que no se hace sin un número que lo pida
+## 4. La tarjeta gráfica
+
+Por defecto, los navegadores de prueba dibujan con el procesador. En Brasaria (juego con WebGL, 2026-12-25) los 206 recorridos ocupaban los 16 núcleos y tardaban 22 minutos, con fallos por tiempo agotado; con la gráfica y 4 a la vez, menos de 4 minutos.
+
+- **Playwright en Windows:** `launchOptions.args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist']` cuando `process.platform === 'win32'`. En el CI (Linux sin gráfica) se queda `['--use-angle=swiftshader', '--enable-unsafe-swiftshader']`.
+- **Comprueba que la usa:** en la página, `WEBGL_debug_renderer_info` → `UNMASKED_RENDERER_WEBGL` debe decir el nombre de la tarjeta, no «SwiftShader».
+- **Blender:** Cycles en la GPU (HIP en AMD, OptiX en NVIDIA) y un solo Blender a la vez. **Vídeo:** el codificador de la tarjeta en ffmpeg (`h264_amf` en AMD, `h264_nvenc` en NVIDIA).
+- **No pueden usarla:** compilar, typecheck y linters, bases de datos y pruebas sin pantalla. Tampoco los jobs del CI tal como están montados. En una web sin WebGL ni canvas la ganancia no está medida: mide antes de prometerla.
+- Las capturas que se comparan píxel a píxel se siguen generando como en el CI: cada tarjeta dibuja un poco distinto.
+- Con el PC lleno, los fallos por tiempo no se tapan con reintentos ni más espera: mira qué proceso ocupa el procesador y repite con el PC libre.
+
+## 5. Lo que no se hace sin un número que lo pida
 
 Renderizar en el servidor una app detrás de login (rompe la app empaquetada y el modo sin conexión), virtualizar listas de cientos de filas, una cola de trabajos con framework para poco volumen, OpenTelemetry completo en un solo servicio, más instancias sin que suba el p95, esqueletos de carga cuando los datos ya salen de la caché.
 

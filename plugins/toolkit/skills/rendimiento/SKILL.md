@@ -50,6 +50,8 @@ Por defecto, los navegadores de prueba dibujan con el procesador. En Brasaria (j
   | Tarjeta | 1 | 158 s | 233 s |
   | Tarjeta | 4 | 45 s | 229 s |
 
+  La batería entera (252 en móvil y 249 en escritorio, los dos trabajos a la vez): unos 7 minutos cada uno con la tarjeta. Con el procesador solían ser 14, y ese día se cortaron en el tope de 30.
+- **Si el producto elige la calidad según el equipo**, con la tarjeta sube sola y las pruebas ven otro camino del código. Fija la calidad en cada prueba que dependa de ella, o pásala por todas.
 - **Mide el procesador del navegador entero**, no el de `time`: los procesos de Chromium no cuentan ahí. En Linux, `systemd-run --scope` y leer `cpu.stat` de su cgroup.
 - **Comprueba que la usa:** en la página, `WEBGL_debug_renderer_info` → `UNMASKED_RENDERER_WEBGL` debe decir el nombre de la tarjeta, no «SwiftShader» ni «llvmpipe».
 - **Blender:** Cycles en la GPU (HIP en AMD, OptiX en NVIDIA) y un solo Blender a la vez. **Vídeo:** el codificador de la tarjeta en ffmpeg (`h264_amf` en AMD, `h264_nvenc` en NVIDIA).

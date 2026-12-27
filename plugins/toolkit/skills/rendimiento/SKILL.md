@@ -39,10 +39,21 @@ Sin un número de antes y después, la optimización no se hace. Qué medir seg�
 
 Por defecto, los navegadores de prueba dibujan con el procesador. En Brasaria (juego con WebGL, 2026-12-25) los 206 recorridos ocupaban los 16 núcleos y tardaban 22 minutos, con fallos por tiempo agotado; con la gráfica y 4 a la vez, menos de 4 minutos.
 
-- **Playwright en Windows:** `launchOptions.args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist']` cuando `process.platform === 'win32'`. En el CI (Linux sin gráfica) se queda `['--use-angle=swiftshader', '--enable-unsafe-swiftshader']`.
-- **Comprueba que la usa:** en la página, `WEBGL_debug_renderer_info` → `UNMASKED_RENDERER_WEBGL` debe decir el nombre de la tarjeta, no «SwiftShader».
+- **Playwright en Windows:** `launchOptions.args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist']` cuando `process.platform === 'win32'`. En Linux sin gráfica (equipos de GitHub, sesiones en la nube) se queda `['--use-angle=swiftshader', '--enable-unsafe-swiftshader']`.
+- **Playwright en WSL, también en un runner propio del CI:** la tarjeta llega por `/dev/dxg`. Si ese archivo existe: `args: ['--use-angle=gl-egl', '--enable-gpu', '--ignore-gpu-blocklist']` y `env: { ...process.env, GALLIUM_DRIVER: 'd3d12' }`. Sin esa variable cae en llvmpipe, que es el procesador, y no avisa.
+- **Con la tarjeta, varias a la vez.** De una en una gasta menos procesador pero tarda más. Mismos 24 recorridos de Brasaria en WSL (una muestra, PC ocupado, 2026-12-27):
+
+  | Dibuja | A la vez | Reloj | Procesador |
+  |---|---|---|---|
+  | Procesador | 1 | 108 s | 662 s |
+  | Procesador | 4 | 70 s | 468 s |
+  | Tarjeta | 1 | 158 s | 233 s |
+  | Tarjeta | 4 | 45 s | 229 s |
+
+- **Mide el procesador del navegador entero**, no el de `time`: los procesos de Chromium no cuentan ahí. En Linux, `systemd-run --scope` y leer `cpu.stat` de su cgroup.
+- **Comprueba que la usa:** en la página, `WEBGL_debug_renderer_info` → `UNMASKED_RENDERER_WEBGL` debe decir el nombre de la tarjeta, no «SwiftShader» ni «llvmpipe».
 - **Blender:** Cycles en la GPU (HIP en AMD, OptiX en NVIDIA) y un solo Blender a la vez. **Vídeo:** el codificador de la tarjeta en ffmpeg (`h264_amf` en AMD, `h264_nvenc` en NVIDIA).
-- **No pueden usarla:** compilar, typecheck y linters, bases de datos y pruebas sin pantalla. Tampoco los jobs del CI tal como están montados. En una web sin WebGL ni canvas la ganancia no está medida: mide antes de prometerla.
+- **No pueden usarla:** compilar, typecheck y linters, bases de datos y pruebas sin pantalla. Tampoco los equipos de GitHub ni las sesiones en la nube, que no tienen. En una web sin WebGL ni canvas la ganancia no está medida: mide antes de prometerla.
 - Las capturas que se comparan píxel a píxel se siguen generando como en el CI: cada tarjeta dibuja un poco distinto.
 - Con el PC lleno, los fallos por tiempo no se tapan con reintentos ni más espera: mira qué proceso ocupa el procesador y repite con el PC libre.
 

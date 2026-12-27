@@ -1,6 +1,6 @@
 ---
 name: ci-rapido
-description: "Use al montar o cambiar el CI de un repo (GitHub Actions), cuando el CI tarda mucho o se queda en cola, o al escribir tests de integración contra una base de datos real. Hace el CI rápido sin quitar ninguna comprobación ni test: medir primero, base de datos plantilla, jobs en paralelo sin choques y limpieza aunque se cancele."
+description: "Use al montar o cambiar el CI de un repo (GitHub Actions), cuando el CI tarda mucho, se queda en cola o repite las mismas pruebas en el PR y en main, o al escribir tests de integración contra una base de datos real. Hace el CI rápido sin quitar ninguna comprobación ni test: medir primero, base de datos plantilla, jobs en paralelo sin choques y limpieza aunque se cancele."
 ---
 
 # CI rápido sin perder calidad
@@ -49,6 +49,7 @@ Crear una base y aplicar todas las migraciones en cada test es lo que más tarda
   - servicios con puerto del host aleatorio (`ports: ['5432']` y leer `job.services.<svc>.ports['5432']`);
   - servidores de prueba en un puerto libre, nunca uno fijo;
   - contenedores con nombre propio de la corrida (`$GITHUB_RUN_ID`, `$GITHUB_JOB`) y la limpieza borra **solo los suyos**.
+- Si las pruebas dibujan (WebGL, canvas), el runner propio en WSL puede usar la tarjeta gráfica del PC: skill `rendimiento`, «La tarjeta gráfica».
 - En el runner propio no se usa la caché de GitHub: los módulos y el almacén de paquetes ya quedan en el disco, y bajarlos de GitHub es más lento.
 
 ## 4. Limpiar siempre, también al cancelar
@@ -63,6 +64,13 @@ Crear una base y aplicar todas las migraciones en cada test es lo que más tarda
 - Si un job lleva más de 10 min en `queued`, mira los runners: `gh api repos/<org>/<repo>/actions/runners --jq '.runners[] | "\(.name) \(.status) ocupado=\(.busy)"'`.
 - Si el runner sale `offline`, revisa su servicio en la máquina (`systemctl status <unidad>` y `journalctl -u <unidad> -n 50`) y avisa al usuario en ese momento, con lo que viste; no esperes a que termine el tope.
 
-## 6. El CI de `main` tras mergear
+## 6. No repetir la misma batería
 
-Si la rama principal no exige que el PR esté al día antes de mergear, el CI de `main` prueba algo nuevo (la mezcla real): se deja. Solo sobra si se exige estar al día o hay merge queue.
+Caso real (Brasaria, 2026-12-27): una sesión en la nube pasaba casi todas las pruebas antes de unir y unía sin esperar al CI. El runner propio las repetía dos veces, en el PR y en `main`. Al encender el PC había 22 corridas esperando; de las 23 de esa cola, 19 eran de PR ya unidos.
+
+- Decide **una** puerta por cambio y quita la otra:
+  - Si se une con el CI del PR en verde, el CI de `main` solo se deja cuando prueba algo nuevo: la rama principal no exige estar al día y no hay merge queue.
+  - Si quien trabaja ya pasó la batería completa sobre la rama puesta al día y une sin esperar, el CI corre solo en `main` (`push` a `main` y `workflow_dispatch`, sin `pull_request`). Es decisión del usuario, porque un fallo se ve después de publicar. Un `main` rojo se arregla antes que nada.
+- «La misma batería» se comprueba, no se supone: compara la lista de jobs del CI con lo que se corrió y di qué falta (copias, vulnerabilidades, una versión distinta de la base).
+- Al unir un PR sin esperar, cancela sus corridas: `cancel-in-progress` no lo hace, porque nadie vuelve a empujar a esa rama. `gh run list --branch <rama> --json databaseId,status`, y `gh run cancel <id>` en las que no hayan terminado.
+- Agrupa los cambios pequeños: cada unión lanza un CI y, casi siempre, un despliegue.

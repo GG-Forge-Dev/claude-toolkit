@@ -22,6 +22,10 @@ Crear una base y aplicar todas las migraciones en cada test es lo que más tarda
 - Varios procesos de test a la vez (uno por paquete) se coordinan con un candado (`pg_advisory_lock`) al crear la plantilla.
 - Ejemplo: `server/internal/testdb/testdb.go` de Skalpos (un paquete pasó de ~10 min a ~3).
 - Con D1/SQLite el equivalente es aplicar el esquema una vez y copiar el archivo o el estado.
+- **Rust con `#[sqlx::test]`:** crea cada base a partir de `template1` y luego pasa lo que falte. Basta con migrar `template1` antes de las pruebas (`cargo sqlx migrate run --database-url …/template1`) en el Postgres de usar y tirar del CI, nunca en uno que se comparta. En Brasaria (191 migraciones, 2026-12-30), 64 pruebas pasaron de 92 a 43 s y Postgres de 261 a 105 s de procesador.
+  - Las pruebas con `migrations = false` ya no nacen vacías: empiezan con `DROP SCHEMA public CASCADE; CREATE SCHEMA public`.
+  - Varias que vacían su base a la vez agotan los bloqueos de Postgres («out of shared memory»): `-c max_locks_per_transaction=512`.
+- Las migraciones se siguen pasando enteras desde cero al menos una vez por corrida: al crear la plantilla.
 
 ## 3. Jobs en paralelo sin que choquen
 
@@ -49,7 +53,7 @@ Crear una base y aplicar todas las migraciones en cada test es lo que más tarda
   - servicios con puerto del host aleatorio (`ports: ['5432']` y leer `job.services.<svc>.ports['5432']`);
   - servidores de prueba en un puerto libre, nunca uno fijo;
   - contenedores con nombre propio de la corrida (`$GITHUB_RUN_ID`, `$GITHUB_JOB`) y la limpieza borra **solo los suyos**.
-- Si las pruebas dibujan (WebGL, canvas), el runner propio en WSL puede usar la tarjeta gráfica del PC: skill `rendimiento`, «La tarjeta gráfica».
+- Si las pruebas abren un navegador, en un runner propio dentro de WSL se abre el de Windows, con la tarjeta gráfica del PC: skill `rendimiento`, «La tarjeta gráfica».
 - En el runner propio no se usa la caché de GitHub: los módulos y el almacén de paquetes ya quedan en el disco, y bajarlos de GitHub es más lento.
 
 ## 4. Limpiar siempre, también al cancelar

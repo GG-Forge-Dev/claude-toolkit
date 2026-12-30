@@ -47,6 +47,15 @@ Un bucle con `.await` dentro es una sospecha, no un fallo: con dos bandos o tres
 2. Por cada lectura: `SELECT pg_stat_statements_reset()`, una petición, y `SELECT calls, query FROM pg_stat_statements ORDER BY calls DESC`.
 3. Lo que salga con `calls` igual al número de filas es un N+1. Se junta en una consulta y lleva un test que compara el coste con 1 fila y con 100 (`pg_stat_xact_user_tables`: `seq_scan + idx_scan` de la tabla, dentro de la misma transacción).
 
+## 4. Pruebas que tardan poco
+
+- **Un solo programa de pruebas por crate:** `tests/it/main.rs` con un `mod` por archivo. Cada archivo suelto en `tests/` se enlaza aparte y Cargo los corre uno detrás de otro. Un archivo que no esté en `main.rs` no corre y nadie avisa: que el CI lo compruebe.
+- **Un crate que solo calcula, algo optimizado también al probar**, si sus pruebas hacen simulaciones o muchas cuentas. En Brasaria pasaron de 66 a 8 segundos, por 25 más de compilar cuando cambia ese crate. Los desbordes se siguen comprobando:
+  ```toml
+  [profile.dev.package.mi-crate-de-reglas]
+  opt-level = 1
+  ```
+
 ## Al terminar
 
 Una línea: qué crates tienen los lints activados, qué dio `cargo deny` y qué se midió.

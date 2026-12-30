@@ -67,7 +67,17 @@ Por defecto, los navegadores de prueba dibujan con el procesador. En Brasaria (j
 - Las capturas que se comparan píxel a píxel se siguen generando como en el CI: cada tarjeta dibuja un poco distinto.
 - Con el PC lleno, los fallos por tiempo no se tapan con reintentos ni más espera: mira qué proceso ocupa el procesador y repite con el PC libre.
 
-## 5. Lo que no se hace sin un número que lo pida
+## 5. El PC compartido
+
+En el PC de Stiven trabajan a la vez varias sesiones, los runners del CI y él. El 2026-12-30 una grabación de voces dejó Windows con 0,2 GB libres: Linux se colgó y cortó el CI de otra sesión.
+
+- **Antes de algo pesado, mira:** memoria libre (`(Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1MB`), si el CI trabaja (`pgrep Runner.Worker` en WSL) y si otra sesión compila.
+- **Un trabajo pesado a la vez.** Rust, con pocos trabajos (`CARGO_BUILD_JOBS=2` o 4) y `nice -n 15`; en Windows, prioridad por debajo de lo normal.
+- **WSL tiene tope** en `.wslconfig`: 20 GB y 12 de los 16 hilos. No se sube sin el OK del usuario. Solo se reinicia sin nada en marcha ni en cola en ningún repo.
+- **Nunca `pkill <nombre>`, `taskkill /IM` ni `Stop-Process -Name`:** el servidor o el navegador de otra sesión se llama igual. Cierra por PID, o enciende lo tuyo con `systemd-run --unit=<nombre propio>` y para esa unidad.
+- **Un proceso que espera a otro** espera a su PID, no a una línea vieja de un registro.
+
+## 6. Lo que no se hace sin un número que lo pida
 
 Renderizar en el servidor una app detrás de login (rompe la app empaquetada y el modo sin conexión), virtualizar listas de cientos de filas, una cola de trabajos con framework para poco volumen, OpenTelemetry completo en un solo servicio, más instancias sin que suba el p95, esqueletos de carga cuando los datos ya salen de la caché.
 

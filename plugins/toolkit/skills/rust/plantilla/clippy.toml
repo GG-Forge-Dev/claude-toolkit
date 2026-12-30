@@ -1,0 +1,14 @@
+allow-expect-in-tests = true
+allow-indexing-slicing-in-tests = true
+allow-panic-in-tests = true
+allow-print-in-tests = true
+allow-unwrap-in-tests = true
+
+# `allow-invalid`: la regla se queda aunque el proyecto no use esa librería.
+disallowed-methods = [
+  { path = "std::thread::sleep", reason = "para el hilo de Tokio: tokio::time::sleep" },
+  { path = "tokio::runtime::Handle::block_on", reason = "para el hilo de Tokio: usa .await", allow-invalid = true },
+  { path = "futures_executor::block_on", reason = "para el hilo de Tokio: usa .await", allow-invalid = true },
+  { path = "reqwest::Client::new", reason = "espera sin límite: Client::builder().timeout(…)", allow-invalid = true },
+  { path = "reqwest::get", reason = "espera sin límite y abre una conexión cada vez", allow-invalid = true },
+]

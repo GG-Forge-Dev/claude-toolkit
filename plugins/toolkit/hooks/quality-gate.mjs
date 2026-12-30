@@ -3,7 +3,8 @@
 // Al terminar cada turno, si hay archivos de código modificados en el repo git,
 // ejecuta lo que el proyecto ya tenga instalado. Nunca descarga nada.
 //   TS/JS:  typecheck, Biome o ESLint, Knip.
-//   Rust:   cargo fmt --check, clippy -D warnings.
+//   Rust:   cargo fmt --check, clippy -D warnings. Avisa, sin bloquear, si al
+//           proyecto le faltan los lints estrictos de la skill `rust`.
 //   Go:     gofmt -l y golangci-lint (si hay .golangci.*) o, si no, go vet.
 //   Python: ruff check y ruff format --check (si el proyecto usa ruff), mypy o
 //           pyright (si están configurados); sin ruff, al menos la sintaxis.
@@ -31,6 +32,9 @@ const IS_WIN = process.platform === "win32";
 
 // Dónde empieza el proyecto de cada lenguaje. Python y Lua no siempre tienen un
 // archivo que lo marque: entonces cuenta la raíz del repo.
+// Lints que la skill `rust` pide en todo proyecto; la plantilla trae alguno más.
+const RUST_LINTS = ["unsafe_code", "unwrap_used", "expect_used", "panic", "indexing_slicing", "arithmetic_side_effects", "allow_attributes", "await_holding_lock"];
+
 const PROJECT = {
   rust: { markers: ["Cargo.toml"] },
   go: { markers: ["go.mod"] },
@@ -59,10 +63,12 @@ const changedAbs = changed.map((f) => resolve(root, f));
 const projects = groupByProject(changedAbs);
 const blocking = [];
 const elsewhere = [];
+const advice = [];
 
 const CHECKS = { js: jsChecks, rust: rustChecks, go: goChecks, python: pythonChecks, lua: luaChecks };
 
 for (const { dir, kind, files } of projects.values()) {
+  if (kind === "rust") advice.push(...rustGaps(dir));
   for (const c of CHECKS[kind](dir, files)) {
     const r = sh(c.cmd, dir);
     // gofmt -l sale con 0 aunque haya archivos sin formato: los lista en la salida.
@@ -83,10 +89,14 @@ for (const { dir, kind, files } of projects.values()) {
 
 if (blocking.length === 0) {
   writeCache(fingerprint);
+  const notes = [];
   if (elsewhere.length > 0) {
     const msg = elsewhere.map((e) => `${e.name} (${rel(e.dir)})`).join(", ");
-    out({ systemMessage: `Quality gate: tus cambios pasan, pero hay errores preexistentes fuera de ellos en: ${msg}.` });
+    notes.push(`Quality gate: tus cambios pasan, pero hay errores preexistentes fuera de ellos en: ${msg}.`);
   }
+  if (advice.length > 0)
+    notes.push(`Quality gate: a este proyecto de Rust le falta la configuración estricta (skill rust): ${[...new Set(advice)].join("; ")}.`);
+  if (notes.length > 0) out({ systemMessage: notes.join("\n") });
   process.exit(0);
 }
 
@@ -145,6 +155,41 @@ function rustChecks() {
     { name: "cargo fmt", cmd: "cargo fmt --check" },
     { name: "clippy", cmd: "cargo clippy --quiet --all-targets --message-format short -- -D warnings" },
   ];
+}
+
+// Lo que le falta a la configuración de ese crate. Los lints del workspace solo valen en los crates que los activan.
+function rustGaps(dir) {
+  const own = tomlTables(join(dir, "Cargo.toml"));
+  let top = dir;
+  while (!tomlTables(join(top, "Cargo.toml")).some((t) => /^workspace(\.|$)/.test(t.name)) && top !== root && isInside(top, root)) top = dirname(top);
+  const whole = tomlTables(join(top, "Cargo.toml"));
+  const crate = own.some((t) => t.name === "package");
+  const shared = own.some((t) => t.name === "lints" && /^workspace\s*=\s*true/m.test(t.body));
+  const lints = (shared || !crate ? whole.filter((t) => t.name.startsWith("workspace.lints")) : own.filter((t) => t.name.startsWith("lints")))
+    .map((t) => t.body).join("\n");
+  const gaps = [];
+  if (!lints) {
+    const waiting = crate && !shared && whole.some((t) => t.name.startsWith("workspace.lints"));
+    gaps.push(waiting ? `${rel(dir)}/Cargo.toml no activa los lints del workspace ([lints] workspace = true)` : "no hay lints en Cargo.toml");
+  } else {
+    const missing = RUST_LINTS.filter((l) => !new RegExp(`^${l}\\s*=.*"(deny|forbid)"`, "m").test(lints));
+    if (missing.length > 0) gaps.push(`faltan los lints ${missing.join(", ")}`);
+  }
+  const release = [...whole, ...own].filter((t) => t.name === "profile.release").map((t) => t.body).join("\n");
+  if (!/^overflow-checks\s*=\s*true/m.test(release)) gaps.push("[profile.release] sin overflow-checks = true");
+  if (!upFind(dir, ["deny.toml", ".deny.toml"])) gaps.push("no hay deny.toml");
+  return gaps;
+}
+
+// Las tablas de un TOML con sus líneas, sin comentarios. No hace falta más para mirar un Cargo.toml.
+function tomlTables(file) {
+  const tables = [];
+  for (const line of readText(file).split(/\r?\n/)) {
+    const header = /^\s*\[+\s*([^\]]+?)\s*\]+/.exec(line);
+    if (header) tables.push({ name: header[1], body: "" });
+    else if (tables.length > 0 && !/^\s*#/.test(line)) tables[tables.length - 1].body += line.trim() + "\n";
+  }
+  return tables;
 }
 
 function goChecks(dir, files) {

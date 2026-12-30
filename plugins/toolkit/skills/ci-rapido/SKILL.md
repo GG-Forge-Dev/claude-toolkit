@@ -55,6 +55,7 @@ Crear una base y aplicar todas las migraciones en cada test es lo que más tarda
 ## 4. Limpiar siempre, también al cancelar
 
 - Los pasos de limpieza llevan `if: always()` (corren también al cancelar el job).
+- En un runner propio, los `services:` de GitHub dejan un volumen sin nombre por trabajo (el 2026-12-29 había 307). O la base se enciende con `docker run` y se borra con `docker rm -f -v`, o una limpieza diaria los quita (skill `verificar`, punto 4).
 - Un contenedor que escribe como root en el workspace (p. ej. Playwright) hay que pararlo y devolver los archivos al usuario del runner; si no, el siguiente checkout falla con `EACCES`.
 - `concurrency` con `cancel-in-progress` en ramas de PR (no en `main`) para no gastar runner en commits viejos.
 

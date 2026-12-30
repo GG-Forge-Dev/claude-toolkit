@@ -35,3 +35,21 @@ Al terminar un corte, córrelo de verdad y deja la prueba a mano, en una línea 
 ## 4. Limpiar los restos
 
 Worktrees, carpetas de ramas ya unidas, builds, temporales y copias que ya no sirven se borran sin pedir permiso y se cuentan en una línea. Antes, comprueba que no se pierde nada (`git status --porcelain` vacío, rama unida o ya en main, sin commits sin subir); si hay trabajo a medias, no se borra y se avisa. En Windows, si `git worktree remove` o PowerShell fallan con rutas largas o enlaces de pnpm, sal de la carpeta y usa `rm -rf` de Git Bash, y luego `git worktree prune`.
+
+**El disco se llena solo.** Caso real (2026-12-29): a Stiven le quedaban 98 GB de 930. Había 92 GB en el `target` de un juego (65 de `incremental`), 88 GB de caché de Docker, 307 bases de pruebas sin dueño, 70 GB de compilaciones del CI y 20 GB de caché de Go.
+
+- **Al cerrar una tarea, borra lo que creaste tú:** contenedores de prueba con `docker rm -f -v` (sin `-v` se queda su volumen), imágenes y modelos bajados para la ocasión, servidores, temporales y el `target` si pasa de 20 GB. Lo que otro paso todavía necesite se queda, y se dice cuándo se borra.
+- **Rust:** `CARGO_INCREMENTAL=0` al compilar varias ramas en la misma carpeta; `incremental` crece sin tope.
+- **Menos de 100 GB libres, o al terminar un trabajo grande:** mide antes de borrar (`docker system df`, `du -xh --max-depth=2`, tamaño del `ext4.vhdx` de WSL) y mira la última fecha de uso.
+
+| Qué | Cómo se borra lo que no se usa |
+|---|---|
+| Caché de construcción de Docker | `docker builder prune -af --filter until=168h` |
+| Volúmenes | Solo los sin nombre, sin contenedor y con más de 2 días, tras mirar qué base guardan. **Nunca** `docker system prune --volumes` ni `docker volume prune -a`: se llevan datos de otros proyectos |
+| Caché de Go | Archivos sin uso en 5 días; `go clean -cache` la borra entera |
+| `target` de Rust | `target/debug/incremental` y lo compilado del propio proyecto; las librerías externas se conservan |
+
+- **Lo que creaste tú y se rehace solo** se borra sin preguntar. Lo de otra sesión o proyecto, también si es caché vieja; si guarda datos o no está claro, se pregunta.
+- **Con algo en marcha no se limpia** (`Runner.Worker`, `cargo`, `go`, un contenedor encendido).
+- **WSL no devuelve a Windows lo borrado:** el `ext4.vhdx` solo crece. Tras una limpieza grande se compacta con WSL apagado (`diskpart` → `compact vdisk`, pide administrador y el OK del usuario).
+- En el PC de Stiven la limpieza de WSL ya es automática, una vez al día y sin trabajos en marcha: `C:\Users\stive\runner-propio\limpiar.sh`. Un proyecto nuevo que deje restos en otro sitio se añade ahí.

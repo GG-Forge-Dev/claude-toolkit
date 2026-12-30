@@ -41,6 +41,13 @@ Por defecto, los navegadores de prueba dibujan con el procesador. En Brasaria (j
 
 - **Playwright en Windows:** `launchOptions.args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist']` cuando `process.platform === 'win32'`. En Linux sin gráfica (equipos de GitHub, sesiones en la nube) se queda `['--use-angle=swiftshader', '--enable-unsafe-swiftshader']`.
 - **Playwright en WSL, también en un runner propio del CI:** la tarjeta llega por `/dev/dxg`. Si ese archivo existe: `args: ['--use-angle=gl-egl', '--enable-gpu', '--ignore-gpu-blocklist']` y `env: { ...process.env, GALLIUM_DRIVER: 'd3d12' }`. Sin esa variable cae en llvmpipe, que es el procesador, y no avisa.
+- **Mejor aún: con el runner en WSL, abrir el navegador en Windows.** Los mismos 27 recorridos de Brasaria con los mismos gráficos (2026-12-30): en WSL, 386 y 477 s de procesador; en Windows, 227 y 278 s, y menos reloj. El servidor y la base se quedan en Linux. Ejemplo completo: `scripts/e2e.sh` de Brasaria. Lo que hay que saber:
+  - Un job puede lanzar programas de Windows (`/mnt/c/…/node.exe`) sin instalar otro runner, si WSL se encendió desde la sesión del usuario: solo así hay tarjeta gráfica.
+  - Las pruebas y Playwright se copian a una carpeta de Windows con nombre propio de la corrida (`tar -x --touch --no-same-permissions`: el usuario del CI no puede cambiar fechas en ese disco). Las variables pasan por `WSLENV`.
+  - `http://127.0.0.1:<puerto>` de Linux se ve desde Windows. Lo que las pruebas ejecuten en Linux vuelve con `wsl.exe -u <usuario> --exec …`.
+  - Al cancelar el job, Windows no se entera: un `trap` cierra con `taskkill /T` lo que salió de esa carpeta, trae `test-results` y borra la carpeta.
+  - Prioridad baja (`os.setPriority(PRIORITY_BELOW_NORMAL)` en la configuración): los navegadores la heredan y no molestan a quien usa el PC.
+- **Los gráficos no se bajan para ahorrar.** Con los bajos se gastaba un 46 % menos, pero se deja de probar el dibujo que ve el cliente (decisión de Stiven, 2026-12-30).
 - **Con la tarjeta, varias a la vez.** De una en una gasta menos procesador pero tarda más. Mismos 24 recorridos de Brasaria en WSL (una muestra, PC ocupado, 2026-12-27):
 
   | Dibuja | A la vez | Reloj | Procesador |
@@ -55,6 +62,7 @@ Por defecto, los navegadores de prueba dibujan con el procesador. En Brasaria (j
 - **Mide el procesador del navegador entero**, no el de `time`: los procesos de Chromium no cuentan ahí. En Linux, `systemd-run --scope` y leer `cpu.stat` de su cgroup.
 - **Comprueba que la usa:** en la página, `WEBGL_debug_renderer_info` → `UNMASKED_RENDERER_WEBGL` debe decir el nombre de la tarjeta, no «SwiftShader» ni «llvmpipe».
 - **Blender:** Cycles en la GPU (HIP en AMD, OptiX en NVIDIA) y un solo Blender a la vez. **Vídeo:** el codificador de la tarjeta en ffmpeg (`h264_amf` en AMD, `h264_nvenc` en NVIDIA).
+- **Modelos de IA (voces, transcripción):** PyTorch con ROCm en Windows. Con tope de memoria (`torch.cuda.set_per_process_memory_fraction(0.8)`) y un solo modelo a la vez: sin él, lo que no cabe en la tarjeta se va a la memoria del PC y lo deja colgado (2026-12-30).
 - **No pueden usarla:** compilar, typecheck y linters, bases de datos y pruebas sin pantalla. Tampoco los equipos de GitHub ni las sesiones en la nube, que no tienen. En una web sin WebGL ni canvas la ganancia no está medida: mide antes de prometerla.
 - Las capturas que se comparan píxel a píxel se siguen generando como en el CI: cada tarjeta dibuja un poco distinto.
 - Con el PC lleno, los fallos por tiempo no se tapan con reintentos ni más espera: mira qué proceso ocupa el procesador y repite con el PC libre.

@@ -41,7 +41,7 @@ En macOS/Linux: `bash setup/install.sh`.
 
 1. Edita este repo (reglas en `plugins/toolkit/rules/`, skills en `plugins/toolkit/skills/`, agentes en `plugins/toolkit/agents/`, hooks en `plugins/toolkit/hooks/`).
 2. Sube la `version` en `plugins/toolkit/.claude-plugin/plugin.json` y en `.claude-plugin/marketplace.json`.
-3. Haz push y, en cada PC: `claude plugin marketplace update stive` y luego `claude plugin update stive-toolkit@stive`.
+3. Haz push. Con `"autoUpdate": true` en `extraKnownMarketplaces.stive` de `~/.claude/settings.json`, cada PC se actualiza solo a los pocos minutos de abrir una sesión, y las reglas valen desde la siguiente. Para no esperar: `claude plugin marketplace update stive` y luego `claude plugin update stive-toolkit@stive`.
 
 ## Desactivar el quality gate
 

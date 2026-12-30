@@ -79,3 +79,19 @@ Caso real (Brasaria, 2026-12-27): una sesión en la nube pasaba casi todas las p
 - «La misma batería» se comprueba, no se supone: compara la lista de jobs del CI con lo que se corrió y di qué falta (copias, vulnerabilidades, una versión distinta de la base).
 - Al unir un PR sin esperar, cancela sus corridas: `cancel-in-progress` no lo hace, porque nadie vuelve a empujar a esa rama. `gh run list --branch <rama> --json databaseId,status`, y `gh run cancel <id>` en las que no hayan terminado.
 - Agrupa los cambios pequeños: cada unión lanza un CI y, casi siempre, un despliegue.
+
+## 7. Que cada parte recuerde con qué archivos pasó (runner propio)
+
+Una excepción por carpetas («si solo cambia `docs/`, no corras nada») se queda corta. Más simple y más seguro: cada parte de la batería (servidor, web, cada recorrido) apunta en el disco del runner la huella de los archivos que lee, y no se repite mientras sean los mismos. Con eso, un cambio de documentos no corre nada, `main` no repite lo que se acaba de unir y, si falla un recorrido, solo se repite ese. En Brasaria (2026-12-30), una batería de 33 minutos corría entera por un solo archivo `.md`.
+
+- Un script con dos usos. `pending` calcula por parte `git ls-files -s -- <lo que lee> | sha256sum`, mira si existe `~/<repo>-passed/<parte>-<huella>` y escribe `si` o `no` en `$GITHUB_OUTPUT`; `done <parte>` crea el archivo, siempre como **último paso** de esa parte.
+- Un trabajo inicial de segundos lo ejecuta; los demás llevan `needs` y un `if:` con su resultado. En una matriz, la lista sale de ahí: `pantalla: ${{ fromJSON(needs.falta.outputs.pantallas) }}`.
+- La huella se define por **exclusión**: todo cuenta, menos lo que ninguna prueba lee. Entran también el propio workflow, los scripts, el lockfile y la versión de las herramientas. Antes, busca las pruebas que leen un documento (`include_str!`, `readFileSync`) y ponlas dentro; una comprobación en el CI falla si aparece otra.
+- Las marcas caducan a las dos semanas (el navegador y la fecha también cambian), y `workflow_dispatch` lleva una opción para pasarlo todo a la fuerza.
+- Pruébalo tocando un archivo de cada tipo y mirando qué partes pide, antes de fiarte.
+- En los runners de GitHub el disco nace vacío: allí corre todo, sin cambiar nada.
+- Ejemplo: `scripts/pending.sh` y `.github/workflows/ci.yml` de Brasaria.
+
+## 8. Una prueba que falla a veces cuesta una batería entera
+
+Antes de repetirla, mira qué se veía al fallar. En unos recorridos que comparten servidor, lo habitual es que otro recorrido cambie el mundo a la vez (en Brasaria, un jugador nació en el único hueco libre): se aísla lo que esa prueba mira, no se añade un reintento ni más espera. Después, 10 veces seguidas (`--repeat-each=10`) con los mismos trabajadores que el CI.

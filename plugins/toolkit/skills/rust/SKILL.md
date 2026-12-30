@@ -36,6 +36,7 @@ En `plantilla/`, al lado de este archivo: `clippy.toml` y `deny.toml`, que se co
 | Trabajo pesado dentro de `async` (contraseñas, imágenes, archivos grandes, cuentas de más de 1 ms) | `tokio::task::spawn_blocking`, con un `Semaphore` que ponga tope a cuántos van a la vez |
 | Llamadas a servicios de fuera | Con tiempo límite propio (`tokio::time::timeout` o el del cliente), menor que el de la petición, y nunca con una transacción abierta |
 | La base | `acquire_timeout` en el pool, `statement_timeout` y `lock_timeout` en cada conexión, y un `TimeoutLayer` para la petición entera |
+| Respuestas que llegan a saltos de unos 40 ms | `axum::serve` no activa `TCP_NODELAY`: el último trozo espera a que el otro lado confirme el anterior. `listener.tap_io(\|s\| { if let Err(e) = s.set_nodelay(true) { tracing::debug!(%e); } })` (`axum::serve::ListenerExt`), con un test que mire `nodelay()` en una conexión aceptada. En Brasaria, cargar el juego en local bajó de 1,3 a 0,7 s |
 | Una consulta por vuelta de un bucle (N+1) | Si la lista crece con los usuarios, una sola con `= ANY($1)` o un `JOIN`; varias escrituras iguales, con `UNNEST` |
 | `.clone()` o `Arc<Mutex<…>>` para callar al compilador | Primero prestar (`&`), mover, o cambiar quién es el dueño. Un contador es un atómico; un mensaje entre tareas, un canal |
 

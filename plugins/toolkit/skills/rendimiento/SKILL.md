@@ -28,6 +28,7 @@ Sin un número de antes y después, la optimización no se hace. Qué medir seg�
 | El servidor responde lento | p95 por ruta (un middleware que registre la duración, o trazas de Sentry con muestreo bajo) |
 | La primera carga | Lighthouse o PageSpeed en **móvil**, y con sesión si la pantalla la pide (sin sesión mide la entrada) |
 | Lo que viven los usuarios | `web-vitals` (LCP, INP, CLS) enviado a Sentry o a un endpoint propio |
+| Las pruebas de navegador, lentas y con el procesador libre | Un perfil de la carga (`Profiler` de CDP) junto a `performance.getEntriesByType('resource')`: si casi todo es `(idle)`, sobra espera, no faltan núcleos. Saltos iguales de unos 40 ms entre descargas son la red del servidor (`TCP_NODELAY`), no el juego |
 | Una pantalla que se traba | React Profiler (o el del framework) en un celular de gama baja, antes de añadir `memo` |
 
 ## 3. Probar como el usuario

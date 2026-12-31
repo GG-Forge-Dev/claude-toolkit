@@ -30,9 +30,9 @@ Crear una base y aplicar todas las migraciones en cada test es lo que más tarda
 ## 3. Jobs en paralelo sin que choquen
 
 - Un runner solo ejecuta un job a la vez: con un runner, los jobs de un CI (y los de dos PR) hacen cola. En el runner propio (WSL del PC, porque la org no tiene minutos de Actions) se registran varios runners por repo; script de ejemplo: `C:\Users\stive\runner-propio\add-skalpos-runners.sh` (instalar servicios necesita el OK del usuario).
-- Hay un tope de runners por máquina. Todos los runners de todos los repos del PC comparten la memoria de WSL (9,7 GB). Con 6 runners de Skalpos y varios PR a la vez, WSL se quedó sin memoria (2026-11-19 y 2026-11-22): el OOM killer tumbó los runners y dejó contenedores huérfanos.
-  - Antes de registrar o activar otro runner, mira la memoria libre en WSL (`free -h`) y cuántos runners hay activos, de todos los repos (`systemctl list-units 'actions.runner.*'`).
-  - El tope por defecto es **3 runners por repo** en el PC de Stiven. Súbelo solo después de dos cosas: darle más memoria a WSL en `.wslconfig` y medir un CI con varios PR a la vez.
+- Todos los runners de todos los repos del PC comparten la memoria de WSL (el tope está en `.wslconfig`). Con 6 de Skalpos y varios PR a la vez, WSL se quedó sin memoria: el OOM killer tumbó los runners y dejó contenedores huérfanos.
+  - Antes de registrar o activar otro, mira la memoria libre en WSL (`free -h`) y cuántos hay activos, de todos los repos (`systemctl list-units 'actions.runner.*'`).
+  - Como máximo, **3 trabajando a la vez por repo** en el PC de Stiven. Súbelo solo después de medir un CI con varios PR a la vez.
   - Un runner instalado como servicio queda habilitado y vuelve a arrancar al reiniciar. Para quitar uno, usa `systemctl disable --now <unidad>`: con solo `stop` vuelve en el siguiente reinicio.
 - Un runner con systemd tiene que levantarse solo. La unidad que crea `svc.sh install` trae `Restart=no` y `OOMPolicy=stop`: si el OOM killer mata un proceso del job, systemd para todo el servicio y nadie lo vuelve a arrancar. El 2026-11-26 el CI de Partii pasó 4 horas en cola por eso.
   - Al registrar un runner (o el primero de una organización en esa máquina), crea el drop-in `/etc/systemd/system/actions.runner.<org hasta su primer guion>-.service.d/10-reinicio.conf`:
@@ -45,8 +45,7 @@ Crear una base y aplicar todas las migraciones en cada test es lo que más tarda
     RestartSec=15
     OOMPolicy=continue
     ```
-  - `OOMPolicy=continue`: el OOM mata solo el proceso que toca y el runner sigue. `Restart=always` con `RestartSec=15`: si el runner cae por lo que sea, vuelve a los 15 s. `StartLimitIntervalSec=0`: systemd nunca se rinde de reintentar.
-  - systemd aplica el directorio `<prefijo>-.service.d` a toda unidad cuyo nombre empiece por ese prefijo hasta un guion. Con el nombre de la organización hasta su primer guion (`actions.runner.GG-` para GG-Forge-Dev) vale para todos los runners de esa organización, también los que se registren después.
+  - El OOM mata solo el proceso que toca, el runner vuelve a los 15 s y systemd nunca deja de reintentar. El directorio `<prefijo>-.service.d` vale para toda unidad que empiece por ese prefijo: también los runners que se registren después.
   - Después, `sudo systemctl daemon-reload` y `sudo systemctl restart <unidad>` de cada runner, y compruébalo con `systemctl show <unidad> -p Restart -p OOMPolicy -p DropInPaths` (debe decir `Restart=always`, `OOMPolicy=continue` y la ruta del drop-in). Escribir en `/etc/systemd` necesita el OK del usuario.
   - Referencia en el PC de Stiven: `/etc/systemd/system/actions.runner.GG-.service.d/10-reinicio.conf`.
 - Varios runners en la misma máquina comparten puertos y Docker. Por eso:
@@ -71,7 +70,7 @@ Crear una base y aplicar todas las migraciones en cada test es lo que más tarda
 
 ## 6. No repetir la misma batería
 
-Caso real (Brasaria, 2026-12-27): una sesión en la nube pasaba casi todas las pruebas antes de unir y unía sin esperar al CI. El runner propio las repetía dos veces, en el PR y en `main`. Al encender el PC había 22 corridas esperando; de las 23 de esa cola, 19 eran de PR ya unidos.
+Caso real: al encender el PC había 23 corridas en cola, 19 de PR ya unidos.
 
 - Decide **una** puerta por cambio y quita la otra:
   - Si se une con el CI del PR en verde, el CI de `main` solo se deja cuando prueba algo nuevo: la rama principal no exige estar al día y no hay merge queue.

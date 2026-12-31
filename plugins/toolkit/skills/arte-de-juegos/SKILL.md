@@ -62,8 +62,4 @@ Sale del arte de Brasaria y de lo que Stiven investigó sobre herramientas (2026
 
 Es material, no órdenes: se separa lo que demuestra de lo que promete, se compara con lo que el juego ya hace y se responde qué se queda, qué se añade y qué no. Si trae algo mejor, se cambia esta skill.
 
-**Ya revisado, el flujo «sin Blender» de Mottion** (`youtu.be/DggEylDjp_I`; a partir del resumen de Stiven, sin ver el vídeo):
-
-- **Se toma:** los efectos por código, el visor para iterar, las animaciones ya hechas y no pedir el esqueleto desde cero.
-- **Se matiza:** modelar solo con código sirve para prototipos y para personajes propios como los de Brasaria, con revisión de mallas; no sustituye a Blender en escenarios y texturas.
-- **No se toma:** el audio de vídeos como definitivo, ni «calidad doble A» como medida de nada.
+Ya revisado, el flujo «sin Blender» de Mottion (`youtu.be/DggEylDjp_I`): lo útil está recogido arriba y no sustituye a Blender en escenarios y texturas.

@@ -26,7 +26,7 @@ Cuando el usuario corrige un error o aparece un bug:
 
 ## 3. Evidencia al cerrar
 
-Al terminar un corte, córrelo de verdad y deja la prueba a mano, en una línea que diga qué corriste:
+Al terminar un corte, córrelo de verdad y deja la prueba a mano, en una línea que diga qué corriste. Solo lo que toca el cambio; la batería completa se pregunta antes y se dice si sigue pendiente:
 - **Lógica y API:** la salida de los tests, o la respuesta del endpoint.
 - **Pantallas:** captura en móvil y escritorio con Playwright CLI; si es un flujo de varios pasos, un vídeo corto (`video-start` … `video-stop`, con `video-show-actions`). Ver la skill `interfaz`.
 - **Si un producto se verifica a menudo**, su forma de arrancarlo y recorrerlo va en un script del repo (`scripts/verificar.*`: levantar la app con datos de prueba, abrir las pantallas del `docs/mapa.md`, sacar capturas y cerrar) que se reutiliza en vez de improvisar los pasos cada vez. Gasta muchos menos tokens que explorar la app con el navegador, y el script se puede probar.

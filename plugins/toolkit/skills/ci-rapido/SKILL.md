@@ -7,6 +7,8 @@ description: "Use al montar o cambiar el CI de un repo (GitHub Actions), cuando 
 
 La meta es que el CI tarde lo que dura su job más largo, nunca quitar tests, lint ni comprobaciones para ganar tiempo. Lecciones del CI de Skalpos (2026-11): el paquete de tests más lento pasó de ~10 min a ~3 y los jobs dejaron de hacer cola.
 
+**Cuándo corre: solo con el sí del usuario** (2026-12-30). Manda sobre lo que digan los demás puntos. La batería completa (recorridos de navegador, todas las pruebas) va en `workflow_dispatch`, sin `push`, `pull_request` ni horario. Antes de unir se pasa a mano solo lo corto de lo que se tocó, y la completa se le pregunta al usuario por tandas. No quita ninguna prueba: cambia cuándo se pasan.
+
 ## 1. Mide antes de tocar nada
 
 - Tiempo en cola frente a tiempo de ejecución, por job: `gh api repos/<org>/<repo>/actions/runs/<id>/jobs --jq '.jobs[] | "\(.name) creado \(.created_at) inicio \(.started_at) fin \(.completed_at) runner=\(.runner_name)"'`. Si `inicio - creado` es grande, el problema es la cola (pocos runners), no el código.
@@ -74,7 +76,7 @@ Caso real: al encender el PC había 23 corridas en cola, 19 de PR ya unidos.
 
 - Decide **una** puerta por cambio y quita la otra:
   - Si se une con el CI del PR en verde, el CI de `main` solo se deja cuando prueba algo nuevo: la rama principal no exige estar al día y no hay merge queue.
-  - Si quien trabaja ya pasó la batería completa sobre la rama puesta al día y une sin esperar, el CI corre solo en `main` (`push` a `main` y `workflow_dispatch`, sin `pull_request`). Es decisión del usuario, porque un fallo se ve después de publicar. Un `main` rojo se arregla antes que nada.
+  - Si quien trabaja ya pasó la batería completa sobre la rama puesta al día y une sin esperar, no hace falta repetirla en el CI. Un `main` rojo se arregla antes que nada.
 - «La misma batería» se comprueba, no se supone: compara la lista de jobs del CI con lo que se corrió y di qué falta (copias, vulnerabilidades, una versión distinta de la base).
 - Al unir un PR sin esperar, cancela sus corridas: `cancel-in-progress` no lo hace, porque nadie vuelve a empujar a esa rama. `gh run list --branch <rama> --json databaseId,status`, y `gh run cancel <id>` en las que no hayan terminado.
 - Agrupa los cambios pequeños: cada unión lanza un CI y, casi siempre, un despliegue.

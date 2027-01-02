@@ -52,8 +52,25 @@ Por defecto, los navegadores de prueba dibujan con el procesador. En Brasaria (j
 - **Con la tarjeta, varias a la vez.** Mismos 24 recorridos de Brasaria: de una en una, 158 s; de cuatro en cuatro, 45 s, con el mismo procesador (con el procesador dibujando: 70 s y el doble de gasto).
 - **Si el producto elige la calidad según el equipo**, con la tarjeta sube sola y las pruebas ven otro camino del código. Fija la calidad en cada prueba que dependa de ella, o pásala por todas.
 - **Mide el procesador del navegador entero**, no el de `time`: los procesos de Chromium no cuentan ahí. En Linux, `systemd-run --scope` y leer `cpu.stat` de su cgroup.
-- **Comprueba que la usa:** en la página, `WEBGL_debug_renderer_info` → `UNMASKED_RENDERER_WEBGL` debe decir el nombre de la tarjeta, no «SwiftShader» ni «llvmpipe».
-- **Blender:** Cycles en la GPU (HIP en AMD, OptiX en NVIDIA) y un solo Blender a la vez. Cycles arranca en el procesador y no avisa: el guion usa la tarjeta por defecto y el procesador solo si se pide. **Vídeo:** el codificador de la tarjeta en ffmpeg (`h264_amf` en AMD, `h264_nvenc` en NVIDIA).
+- **Comprueba que la usa:** fuera del navegador, el uso de la tarjeta por proceso (`Win32_PerfFormattedData_GPUPerformanceCounters_GPUEngine`, `pid_<PID>_*`) tiene que subir mientras trabaja. En la página, `WEBGL_debug_renderer_info` → `UNMASKED_RENDERER_WEBGL` debe decir el nombre de la tarjeta, no «SwiftShader» ni «llvmpipe».
+- **Blender:** Cycles en la GPU (HIP en AMD, OptiX en NVIDIA) y un solo Blender a la vez. Cycles arranca en el procesador y no avisa, y Blender acepta `OPTIX` y `CUDA` sin error aunque no haya una NVIDIA: un `try/except` que prueba tipos en orden acaba en el procesador (pasó en Brasaria el 2027-01-01, con la CPU a 95 °C). Se elige por los dispositivos que hay, y sin tarjeta se para:
+
+  ```python
+  def usar_tarjeta(escena):
+      p = bpy.context.preferences.addons["cycles"].preferences
+      for tipo in ("HIP", "OPTIX", "CUDA"):
+          tarjetas = [d for d in p.get_devices_for_type(tipo) if d.type == tipo]
+          if not tarjetas:
+              continue
+          dedicadas = [d for d in tarjetas if not d.name.endswith("Graphics")] or tarjetas
+          p.compute_device_type = tipo
+          for d in p.get_devices_for_type(tipo):
+              d.use = d in dedicadas
+          escena.cycles.device = "GPU"
+          return [d.name for d in dedicadas]
+      raise SystemExit("Blender no encuentra la tarjeta gráfica: no se dibuja con el procesador")
+  ```
+- **Vídeo:** el codificador de la tarjeta en ffmpeg (`h264_amf` en AMD, `h264_nvenc` en NVIDIA).
 - **Modelos de IA (voces, transcripción):** PyTorch con ROCm en Windows. Con tope de memoria (`torch.cuda.set_per_process_memory_fraction(0.8)`) y un solo modelo a la vez: sin él, lo que no cabe en la tarjeta se va a la memoria del PC y lo deja colgado (2026-12-30).
 - **No pueden usarla:** compilar, typecheck y linters, bases de datos y pruebas sin pantalla. Tampoco los equipos de GitHub ni las sesiones en la nube, que no tienen. En una web sin WebGL ni canvas la ganancia no está medida: mide antes de prometerla.
 - Las capturas que se comparan píxel a píxel se siguen generando como en el CI: cada tarjeta dibuja un poco distinto.

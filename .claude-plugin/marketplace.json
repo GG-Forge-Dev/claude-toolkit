@@ -9,7 +9,7 @@
       "name": "stive-toolkit",
       "source": "./plugins/toolkit",
       "description": "Reglas globales (idioma, calidad, desarrollo con IA, productos, datos, seguridad, herramientas de terceros y juegos), skills historia, pareja, interfaz, ci-rapido, escrituras, rust, rendimiento, seo, seguridad, verificar y arte-de-juegos, agente auditor-escrituras y quality gate (TS/JS, Rust, Go, Python y Lua) al terminar cada turno.",
-      "version": "1.25.0"
+      "version": "1.26.0"
     }
   ]
 }
